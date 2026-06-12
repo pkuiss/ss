@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scientific Study — Unit 1</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #1a0d14;
+    --bg2: #221018;
+    --bg3: #2a1520;
+    --accent: #f472b6;
+    --accent2: #e879a0;
+    --accent3: #fb923c;
+    --accent4: #c084fc;
+    --rose: #fda4af;
+    --text: #fdf2f6;
+    --muted: #c4889e;
+    --border: rgba(244,114,182,0.18);
+    --card: rgba(255,255,255,0.04);
+  }
+
+  html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; }
+
+  .deck { width: 100vw; height: 100vh; position: relative; overflow: hidden; }
+  .slide { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 48px; opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 1; }
+  .slide.active { opacity: 1; pointer-events: all; }
+
+  .grid-bg {
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(244,114,182,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(244,114,182,0.05) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  .orb { position: fixed; border-radius: 50%; filter: blur(90px); pointer-events: none; z-index: 0; }
+  .orb1 { width: 520px; height: 520px; background: rgba(244,114,182,0.1); top: -120px; right: -80px; }
+  .orb2 { width: 420px; height: 420px; background: rgba(192,132,252,0.08); bottom: -80px; left: -100px; }
+  .orb3 { width: 300px; height: 300px; background: rgba(251,146,60,0.06); top: 50%; left: 40%; }
+
+  .nav {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 16px; z-index: 100;
+    background: rgba(26,13,20,0.88); border: 0.5px solid var(--border);
+    padding: 10px 20px; border-radius: 50px; backdrop-filter: blur(16px);
+  }
+  .nav button { background: none; border: none; cursor: pointer; color: var(--text); font-size: 18px; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: background 0.2s, color 0.2s; }
+  .nav button:hover { background: var(--border); color: var(--accent); }
+  .nav .progress { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); min-width: 48px; text-align: center; }
+  .dots { display: flex; gap: 6px; align-items: center; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); cursor: pointer; transition: all 0.3s; }
+  .dot.active { background: var(--accent); width: 18px; border-radius: 3px; }
+
+  .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .eyebrow::before { content: ''; display: block; width: 24px; height: 1.5px; background: var(--accent); }
+  h2 { font-size: clamp(26px, 4vw, 46px); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+  .sub { font-size: clamp(13px, 1.6vw, 17px); color: var(--muted); line-height: 1.7; max-width: 560px; }
+  .mono { font-family: 'DM Mono', monospace; }
+
+  .card { background: var(--card); border: 0.5px solid var(--border); border-radius: 16px; padding: 22px 26px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: 20px; border: 0.5px solid; }
+  .chip-pink { background: rgba(244,114,182,0.1); border-color: rgba(244,114,182,0.3); color: #f9a8d4; }
+  .chip-peach { background: rgba(251,146,60,0.1); border-color: rgba(251,146,60,0.3); color: #fdba74; }
+  .chip-purple { background: rgba(192,132,252,0.1); border-color: rgba(192,132,252,0.3); color: #d8b4fe; }
+  .chip-rose { background: rgba(253,164,175,0.1); border-color: rgba(253,164,175,0.3); color: #fecdd3; }
+
+  .defbox { background: rgba(244,114,182,0.07); border: 0.5px solid rgba(244,114,182,0.25); border-radius: 14px; padding: 16px 20px; }
+  .defbox .def-label { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+  .defbox p { font-size: 14px; line-height: 1.7; color: var(--text); }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+  @keyframes drawLine { from { stroke-dashoffset: 300; } to { stroke-dashoffset: 0; } }
+  @keyframes shimmer { 0%,100%{opacity:0.6} 50%{opacity:1} }
+
+  .slide.active .a1 { animation: fadeUp 0.5s 0.05s both; }
+  .slide.active .a2 { animation: fadeUp 0.5s 0.15s both; }
+  .slide.active .a3 { animation: fadeUp 0.5s 0.25s both; }
+  .slide.active .a4 { animation: fadeUp 0.5s 0.35s both; }
+  .slide.active .a5 { animation: fadeUp 0.5s 0.45s both; }
+  .slide.active .a6 { animation: fadeUp 0.5s 0.55s both; }
+
+  /* S1 */
+  #s1 { text-align: center; }
+  #s1 .big { font-size: clamp(48px,8vw,92px); font-weight: 700; letter-spacing:-0.04em; background: linear-gradient(135deg, #fdf2f6 0%, #f472b6 45%, #c084fc 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  #s1 .unit-badge { background: rgba(244,114,182,0.1); border: 0.5px solid rgba(244,114,182,0.3); padding: 6px 18px; border-radius: 20px; font-size: 13px; color: var(--accent); display: inline-block; margin-bottom: 22px; }
+  .float-svg { animation: float 4s ease-in-out infinite; }
+
+  /* S2 */
+  #s2 .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; max-width: 920px; width: 100%; }
+  #s2 .steps { display: flex; flex-direction: column; gap: 10px; }
+  #s2 .step { display: flex; align-items: flex-start; gap: 14px; }
+  #s2 .step-num { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--accent); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--accent); flex-shrink: 0; }
+  #s2 .step-text h4 { font-size: 14px; font-weight: 600; margin-bottom: 1px; }
+  #s2 .step-text p { font-size: 12px; color: var(--muted); }
+  #s2 .plant-box { background: var(--card); border: 0.5px solid var(--border); border-radius: 16px; padding: 24px; text-align: center; }
+
+  /* S3 */
+  #s3 { text-align: center; }
+  #s3 .var-types { display: flex; gap: 18px; margin-top: 24px; flex-wrap: wrap; justify-content: center; }
+  #s3 .var-card { background: var(--card); border: 0.5px solid var(--border); border-radius: 16px; padding: 22px 24px; width: 210px; text-align: left; }
+  #s3 .var-card .vc-icon { font-size: 26px; margin-bottom: 10px; }
+  #s3 .var-card h4 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  #s3 .var-card p { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+  /* S4 S5 */
+  #s4 .layout, #s5 .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: start; max-width: 920px; width: 100%; }
+  .points { display: flex; flex-direction: column; gap: 12px; }
+  .pt { display: flex; gap: 10px; align-items: flex-start; }
+  .pt-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-top: 7px; flex-shrink: 0; }
+  .pt p { font-size: 14px; line-height: 1.6; color: var(--text); }
+
+  /* S6 */
+  #s6 { text-align: center; }
+  #s6 .ctrl-grid { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 20px; max-width: 700px; }
+  #s6 .ctrl-item { background: rgba(192,132,252,0.07); border: 0.5px solid rgba(192,132,252,0.25); border-radius: 12px; padding: 12px 16px; font-size: 13px; font-weight: 500; color: #d8b4fe; display: flex; gap: 8px; align-items: center; }
+
+  /* S7 */
+  #s7 .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; max-width: 960px; width: 100%; }
+  #s7 .fund-list { display: flex; flex-direction: column; gap: 7px; }
+  #s7 .fund-item { display: flex; align-items: center; gap: 10px; padding: 9px 13px; background: var(--card); border: 0.5px solid var(--border); border-radius: 10px; }
+  #s7 .fund-item .fi-name { font-size: 13px; font-weight: 500; flex: 1; }
+  #s7 .fund-item .fi-unit { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--accent); background: rgba(244,114,182,0.1); padding: 2px 8px; border-radius: 6px; }
+  #s7 .fund-item .fi-sym { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); }
+
+  /* S8 */
+  #s8 .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; max-width: 960px; width: 100%; }
+  #s8 .derived-table { width: 100%; border-collapse: collapse; }
+  #s8 .derived-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 500; padding: 8px 12px; border-bottom: 0.5px solid var(--border); text-align: left; }
+  #s8 .derived-table td { padding: 10px 12px; font-size: 13px; border-bottom: 0.5px solid rgba(255,255,255,0.04); }
+  #s8 .derived-table tr:last-child td { border-bottom: none; }
+  #s8 .derived-table .qty { font-weight: 500; }
+  #s8 .derived-table .formula { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); }
+  #s8 .derived-table .unit { font-family: 'DM Mono', monospace; font-size: 12px; color: #fdba74; }
+  #s8 .derived-table .special { font-size: 11px; color: #d8b4fe; }
+
+  .ball-anim { position: relative; height: 170px; width: 100%; }
+  .ball { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f9a8d4, #e879a0); position: absolute; left: 50%; transform: translateX(-50%); }
+  .floor-line { position: absolute; bottom: 0; left: 0; right: 0; height: 1px; background: var(--border); }
+  .height-label { position: absolute; left: 60%; font-family: 'DM Mono', monospace; font-size: 11px; color: var(--accent); }
+
+  .graph-line { stroke: #f472b6; stroke-width: 2; fill: none; stroke-dasharray: 300; animation: drawLine 1.8s 0.4s both; }
+  .graph-dot { fill: #f472b6; }
+
+  #particles { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  .keyhint { position: fixed; top: 22px; right: 22px; font-size: 11px; color: var(--muted); display: flex; gap: 8px; align-items: center; z-index: 100; }
+  .key { background: var(--card); border: 0.5px solid var(--border); border-radius: 6px; padding: 3px 8px; font-family: 'DM Mono', monospace; font-size: 10px; }
+  .slide-counter-top { position: fixed; top: 22px; left: 22px; font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); z-index: 100; }
+
+  @media (max-width: 700px) {
+    #s2 .layout, #s4 .layout, #s5 .layout, #s7 .layout, #s8 .layout { grid-template-columns: 1fr; }
+    h2 { font-size: 26px; } .slide { padding: 20px 16px; }
+    #s3 .var-card { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+<div class="grid-bg"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+<div class="slide-counter-top" id="slideCounterTop">01 / 08</div>
+<div class="keyhint"><span class="key">←</span><span class="key">→</span> navigate</div>
+
+<div class="deck" id="deck">
+
+  <!-- SLIDE 1: TITLE -->
+  <div class="slide" id="s1">
+    <div class="a1 unit-badge">Unit 1 · Science & Technology · Class 10</div>
+    <div class="a2 big">Scientific<br>Study</div>
+    <p class="a3 sub" style="text-align:center; margin:14px auto 0;">Variables · Measurement · Fundamental & Derived Units</p>
+    <svg class="float-svg a4" width="120" height="130" viewBox="0 0 120 130" fill="none" style="margin:28px auto 0; display:block;">
+      <rect x="50" y="8" width="20" height="38" rx="4" fill="rgba(244,114,182,0.15)" stroke="#f472b6" stroke-width="1.5"/>
+      <rect x="54" y="2" width="12" height="12" rx="3" fill="rgba(244,114,182,0.2)" stroke="#f472b6" stroke-width="1.5"/>
+      <rect x="44" y="44" width="32" height="15" rx="4" fill="rgba(244,114,182,0.12)" stroke="#f472b6" stroke-width="1.5"/>
+      <line x1="60" y1="59" x2="60" y2="84" stroke="#f472b6" stroke-width="1.5"/>
+      <ellipse cx="60" cy="88" rx="10" ry="6" fill="rgba(244,114,182,0.18)" stroke="#f472b6" stroke-width="1.5"/>
+      <line x1="30" y1="104" x2="90" y2="104" stroke="#f472b6" stroke-width="2" stroke-linecap="round"/>
+      <line x1="60" y1="94" x2="60" y2="104" stroke="#f472b6" stroke-width="1.5"/>
+      <circle cx="60" cy="30" r="8" fill="rgba(192,132,252,0.2)" stroke="#c084fc" stroke-width="1.5"/>
+      <circle cx="60" cy="30" r="3" fill="#c084fc"/>
+      <line x1="35" y1="52" x2="44" y2="52" stroke="#f472b6" stroke-width="1.5"/>
+      <text x="60" y="120" text-anchor="middle" font-family="DM Sans" font-size="9" fill="#c4889e">observe · question · experiment</text>
+    </svg>
+  </div>
+
+  <!-- SLIDE 2: SCIENTIFIC STUDY -->
+  <div class="slide" id="s2">
+    <div style="max-width:920px; width:100%">
+      <div class="eyebrow a1">Introduction</div>
+      <h2 class="a2">What is <span style="color:var(--accent)">scientific study</span>?</h2>
+      <div class="a2 defbox" style="margin:14px 0 20px; max-width:760px">
+        <div class="def-label">Definition</div>
+        <p>Scientific study is a <strong>systematic process</strong> of finding out the real cause of an event through observation, forming a hypothesis, performing experiments, collecting and analyzing data, drawing conclusions, and reporting findings.</p>
+      </div>
+      <div class="layout">
+        <div class="steps">
+          <div class="a3 step"><div class="step-num">1</div><div class="step-text"><h4>Observe</h4><p>Notice something unusual happening</p></div></div>
+          <div class="a3 step"><div class="step-num">2</div><div class="step-text"><h4>Question</h4><p>Ask "why is this happening?"</p></div></div>
+          <div class="a4 step"><div class="step-num">3</div><div class="step-text"><h4>Hypothesize</h4><p>Make an educated guess — the possible cause</p></div></div>
+          <div class="a4 step"><div class="step-num">4</div><div class="step-text"><h4>Experiment</h4><p>Test the hypothesis in a controlled way</p></div></div>
+          <div class="a5 step"><div class="step-num">5</div><div class="step-text"><h4>Conclude</h4><p>Analyze results and find the real cause</p></div></div>
+        </div>
+        <div class="plant-box a3">
+          <svg width="140" height="140" viewBox="0 0 160 160" fill="none" style="margin:0 auto; display:block; animation:float 5s ease-in-out infinite;">
+            <rect x="55" y="120" width="50" height="30" rx="4" fill="rgba(244,114,182,0.1)" stroke="#f472b6" stroke-width="1.5"/>
+            <rect x="65" y="110" width="30" height="14" rx="2" fill="rgba(100,60,80,0.3)" stroke="#c4889e" stroke-width="1"/>
+            <line x1="80" y1="110" x2="80" y2="60" stroke="#fb923c" stroke-width="2"/>
+            <path d="M80 90 Q60 75 55 55 Q70 60 80 75" fill="rgba(251,146,60,0.25)" stroke="#fb923c" stroke-width="1.5"/>
+            <path d="M80 75 Q100 60 105 40 Q90 48 80 62" fill="rgba(251,146,60,0.2)" stroke="#fb923c" stroke-width="1.5"/>
+            <path d="M80 60 Q95 48 92 30 Q82 40 80 55" fill="rgba(251,146,60,0.15)" stroke="#fb923c" stroke-width="1.5"/>
+          </svg>
+          <p style="font-size:13px; color:var(--muted); margin-top:10px; text-align:center;">Plant wilting — what's the cause?</p>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:8px">
+            <span class="chip chip-pink">Sunlight?</span>
+            <span class="chip chip-peach">Water?</span>
+            <span class="chip chip-purple">Nutrients?</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: VARIABLES INTRO -->
+  <div class="slide" id="s3">
+    <div class="eyebrow a1">Variables</div>
+    <h2 class="a2">Three types of <span style="color:var(--accent)">variables</span></h2>
+    <div class="a2 defbox" style="margin:12px auto 0; max-width:660px; text-align:left">
+      <div class="def-label">Definition</div>
+      <p>A variable is any <strong>factor, condition, or characteristic</strong> that can change or vary in an experiment or research study.</p>
+    </div>
+    <div class="var-types">
+      <div class="var-card a4" style="border-color:rgba(244,114,182,0.35)">
+        <div class="vc-icon">⚙️</div>
+        <h4 style="color:#f9a8d4">Independent</h4>
+        <p>What you <strong style="color:var(--text)">deliberately change</strong> — the cause</p>
+        <p style="margin-top:5px; font-size:11px; color:var(--muted)">X-axis · one per experiment</p>
+      </div>
+      <div class="var-card a5" style="border-color:rgba(251,146,60,0.35)">
+        <div class="vc-icon">📏</div>
+        <h4 style="color:#fdba74">Dependent</h4>
+        <p>What you <strong style="color:var(--text)">measure / observe</strong> — the effect</p>
+        <p style="margin-top:5px; font-size:11px; color:var(--muted)">Y-axis · responds to changes</p>
+      </div>
+      <div class="var-card a6" style="border-color:rgba(192,132,252,0.35)">
+        <div class="vc-icon">🔒</div>
+        <h4 style="color:#d8b4fe">Controlled</h4>
+        <p>What you <strong style="color:var(--text)">keep constant</strong> throughout</p>
+        <p style="margin-top:5px; font-size:11px; color:var(--muted)">Ensures a fair test</p>
+      </div>
+    </div>
+    <div class="a6" style="margin-top:22px; background:rgba(244,114,182,0.06); border:0.5px solid rgba(244,114,182,0.2); border-radius:12px; padding:12px 18px; font-size:13px; color:var(--muted); max-width:680px">
+      🏀 Experiment: <strong style="color:var(--text)">Does dropping height affect how high a ball bounces?</strong>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: INDEPENDENT VARIABLE -->
+  <div class="slide" id="s4">
+    <div style="max-width:920px; width:100%">
+      <div class="eyebrow a1" style="color:#f9a8d4">Independent Variable</div>
+      <h2 class="a2">The <span style="color:#f9a8d4">cause</span> — what you change</h2>
+      <div class="layout" style="margin-top:20px">
+        <div>
+          <div class="defbox a3" style="margin-bottom:16px">
+            <div class="def-label">Definition</div>
+            <p>The independent variable is the variable that the <strong>researcher deliberately changes</strong> to observe its effect on the dependent variable. It is the assumed cause in a cause-and-effect relationship.</p>
+          </div>
+          <div class="points">
+            <div class="pt a3"><div class="pt-dot" style="background:#f9a8d4"></div><p>Only <strong>one</strong> independent variable per experiment</p></div>
+            <div class="pt a4"><div class="pt-dot" style="background:#f9a8d4"></div><p>Plotted on the <strong>X-axis</strong> (horizontal)</p></div>
+            <div class="pt a4"><div class="pt-dot" style="background:#f9a8d4"></div><p>Also called: <span style="color:#f9a8d4">manipulated</span>, <span style="color:#f9a8d4">explanatory</span>, or <span style="color:#f9a8d4">predictor</span> variable</p></div>
+            <div class="a5 card" style="margin-top:6px; border-color:rgba(244,114,182,0.25)">
+              <p style="font-size:12px; color:var(--muted); margin-bottom:4px">🏀 In our experiment:</p>
+              <p style="font-size:15px; font-weight:600; color:#f9a8d4">Dropping height</p>
+              <p style="font-size:12px; color:var(--muted); margin-top:3px">50 → 100 → 150 → 200 → 250 cm</p>
+            </div>
+          </div>
+        </div>
+        <div class="a4 card">
+          <p style="font-size:12px; color:var(--muted); margin-bottom:14px; text-transform:uppercase; letter-spacing:0.08em; font-weight:500">Graph layout</p>
+          <svg width="100%" height="180" viewBox="0 0 260 180">
+            <line x1="40" y1="20" x2="40" y2="150" stroke="#c4889e" stroke-width="1.5"/>
+            <line x1="40" y1="150" x2="240" y2="150" stroke="#c4889e" stroke-width="1.5"/>
+            <polyline class="graph-line" points="60,130 100,105 140,80 180,60 220,38"/>
+            <circle cx="60" cy="130" r="4" class="graph-dot"/>
+            <circle cx="100" cy="105" r="4" class="graph-dot"/>
+            <circle cx="140" cy="80" r="4" class="graph-dot"/>
+            <circle cx="180" cy="60" r="4" class="graph-dot"/>
+            <circle cx="220" cy="38" r="4" class="graph-dot"/>
+            <text x="130" y="170" text-anchor="middle" font-family="DM Sans" font-size="10" fill="#f9a8d4">Dropping height (X-axis)</text>
+            <text x="12" y="90" text-anchor="middle" font-family="DM Sans" font-size="10" transform="rotate(-90,12,90)" fill="#fdba74">Bounce height (Y)</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: DEPENDENT VARIABLE -->
+  <div class="slide" id="s5">
+    <div style="max-width:920px; width:100%">
+      <div class="eyebrow a1" style="color:#fdba74">Dependent Variable</div>
+      <h2 class="a2">The <span style="color:#fdba74">effect</span> — what you measure</h2>
+      <div class="layout" style="margin-top:20px">
+        <div>
+          <div class="defbox a3" style="margin-bottom:16px; background:rgba(251,146,60,0.07); border-color:rgba(251,146,60,0.25)">
+            <div class="def-label" style="color:#fdba74">Definition</div>
+            <p>The dependent variable is the variable that is <strong>observed or measured</strong> in an experiment. It changes in response to the independent variable and represents the effect in the cause-and-effect relationship.</p>
+          </div>
+          <div class="points">
+            <div class="pt a3"><div class="pt-dot" style="background:#fdba74"></div><p>Cannot be controlled directly — only <strong>observed</strong></p></div>
+            <div class="pt a4"><div class="pt-dot" style="background:#fdba74"></div><p>Plotted on the <strong>Y-axis</strong> (vertical)</p></div>
+            <div class="pt a4"><div class="pt-dot" style="background:#fdba74"></div><p>Also called: <span style="color:#fdba74">responding</span>, <span style="color:#fdba74">outcome</span>, or <span style="color:#fdba74">measured</span> variable</p></div>
+            <div class="a5 card" style="margin-top:6px; border-color:rgba(251,146,60,0.25)">
+              <p style="font-size:12px; color:var(--muted); margin-bottom:4px">🏀 In our experiment:</p>
+              <p style="font-size:15px; font-weight:600; color:#fdba74">Bouncing height</p>
+              <p style="font-size:12px; color:var(--muted); margin-top:3px">What we record after each drop</p>
+            </div>
+          </div>
+        </div>
+        <div class="a4">
+          <div class="ball-anim" id="ballAnim">
+            <div class="ball" id="animBall" style="top:10px"></div>
+            <div class="floor-line"></div>
+            <div class="height-label" id="heightLabel" style="top:10px; display:none">↕ bounce<br>height</div>
+          </div>
+          <div class="card a5" style="margin-top:14px; border-color:rgba(251,146,60,0.2); text-align:center">
+            <p style="font-size:12px; color:var(--muted); margin-bottom:4px">Key relationship</p>
+            <p style="font-size:14px; line-height:1.6;">Change <span style="color:#f9a8d4">drop height</span> →<br><span style="color:#fdba74">bounce height</span> responds</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 6: CONTROLLED VARIABLE -->
+  <div class="slide" id="s6">
+    <div style="max-width:800px; width:100%; text-align:center">
+      <div class="eyebrow a1" style="color:#d8b4fe; justify-content:center">Controlled Variable</div>
+      <h2 class="a2">What stays the <span style="color:#d8b4fe">same</span></h2>
+      <div class="a2 defbox" style="margin:14px auto 0; max-width:660px; text-align:left; background:rgba(192,132,252,0.07); border-color:rgba(192,132,252,0.25)">
+        <div class="def-label" style="color:#d8b4fe">Definition</div>
+        <p>Controlled variables are the factors that are <strong>kept constant</strong> throughout an experiment. They are controlled so that they do not affect the result, ensuring that any change in the dependent variable is caused only by the independent variable.</p>
+      </div>
+      <div class="ctrl-grid a4">
+        <div class="ctrl-item">🏀 Same type of ball</div>
+        <div class="ctrl-item">🏠 Same surface / floor</div>
+        <div class="ctrl-item">🌡️ Same temperature</div>
+        <div class="ctrl-item">💨 Same air pressure</div>
+        <div class="ctrl-item">📍 Same location</div>
+        <div class="ctrl-item">👤 Same person dropping</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: FUNDAMENTAL UNITS -->
+  <div class="slide" id="s7">
+    <div style="max-width:960px; width:100%">
+      <div class="eyebrow a1">Measurement</div>
+      <h2 class="a2">Fundamental <span style="color:var(--accent)">units</span></h2>
+      <div class="layout" style="margin-top:18px">
+        <div>
+          <div class="defbox a2" style="margin-bottom:14px">
+            <div class="def-label">Definition — Measurement</div>
+            <p>Measurement is a <strong>process of comparison</strong> between a known and an unknown quantity of the same kind. Every measurement = <strong>number + unit</strong>.</p>
+          </div>
+          <p class="a3" style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); font-weight:600; margin-bottom:8px">7 fundamental quantities (SI)</p>
+          <div class="fund-list">
+            <div class="fund-item a3"><span class="fi-name">Length</span><span class="fi-unit">metre</span><span class="fi-sym">m</span></div>
+            <div class="fund-item a3"><span class="fi-name">Mass</span><span class="fi-unit">kilogram</span><span class="fi-sym">kg</span></div>
+            <div class="fund-item a4"><span class="fi-name">Time</span><span class="fi-unit">second</span><span class="fi-sym">s</span></div>
+            <div class="fund-item a4"><span class="fi-name">Temperature</span><span class="fi-unit">kelvin</span><span class="fi-sym">K</span></div>
+            <div class="fund-item a5"><span class="fi-name">Electric current</span><span class="fi-unit">ampere</span><span class="fi-sym">A</span></div>
+            <div class="fund-item a5"><span class="fi-name">Amount of substance</span><span class="fi-unit">mole</span><span class="fi-sym">mol</span></div>
+            <div class="fund-item a6"><span class="fi-name">Luminous intensity</span><span class="fi-unit">candela</span><span class="fi-sym">cd</span></div>
+          </div>
+        </div>
+        <div class="a4">
+          <div class="defbox" style="margin-bottom:14px">
+            <div class="def-label">Definition — Fundamental units</div>
+            <p>Fundamental units are units of <strong>fundamental quantities</strong> that are independent of each other and cannot be expressed in terms of other fundamental units. There are <strong>7 fundamental quantities</strong> in science.</p>
+          </div>
+          <div class="card a5" style="border-color:rgba(244,114,182,0.25)">
+            <p style="font-size:12px; color:var(--muted); margin-bottom:8px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em">Why "fundamental"?</p>
+            <p style="font-size:13px; line-height:1.7; color:var(--text)">They are <strong>independent</strong> — none of them needs any other unit to be defined. They are the building blocks of all measurement in science. All other units are built from these.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 8: DERIVED UNITS -->
+  <div class="slide" id="s8">
+    <div style="max-width:960px; width:100%">
+      <div class="eyebrow a1" style="color:#fdba74">Measurement</div>
+      <h2 class="a2">Derived <span style="color:#fdba74">units</span></h2>
+      <div class="layout" style="margin-top:18px">
+        <div>
+          <div class="defbox a2" style="background:rgba(251,146,60,0.07); border-color:rgba(251,146,60,0.25); margin-bottom:14px">
+            <div class="def-label" style="color:#fdba74">Definition</div>
+            <p>Derived units are units of <strong>derived quantities</strong> obtained by combining two or more fundamental units through multiplication or division. They are always expressed in terms of fundamental units.</p>
+          </div>
+          <div class="a3 card" style="padding:0; overflow:hidden; border-color:rgba(251,146,60,0.2)">
+            <table class="derived-table">
+              <thead><tr><th>Quantity</th><th>Formula</th><th>Unit</th><th>Special name</th></tr></thead>
+              <tbody>
+                <tr><td class="qty">Speed</td><td class="formula">dist ÷ time</td><td class="unit">m/s</td><td class="special">—</td></tr>
+                <tr><td class="qty">Force</td><td class="formula">mass × accel.</td><td class="unit">kg·m/s²</td><td class="special">Newton (N)</td></tr>
+                <tr><td class="qty">Energy</td><td class="formula">force × dist</td><td class="unit">N·m</td><td class="special">Joule (J)</td></tr>
+                <tr><td class="qty">Power</td><td class="formula">energy ÷ time</td><td class="unit">J/s</td><td class="special">Watt (W)</td></tr>
+                <tr><td class="qty">Pressure</td><td class="formula">force ÷ area</td><td class="unit">N/m²</td><td class="special">Pascal (Pa)</td></tr>
+                <tr><td class="qty">Electric charge</td><td class="formula">current × time</td><td class="unit">A·s</td><td class="special">Coulomb (C)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div class="card a4" style="border-color:rgba(251,146,60,0.25); margin-bottom:14px">
+            <p style="font-size:12px; color:var(--muted); margin-bottom:8px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em">How to say kg·m/s²</p>
+            <p style="font-size:22px; font-weight:700; color:#fdba74; font-family:'DM Mono',monospace; margin-bottom:8px">kg · m/s²</p>
+            <p style="font-size:13px; color:var(--text); line-height:1.7;"><span style="color:#fdba74">kilogram</span> &nbsp;×&nbsp; <span style="color:#f9a8d4">metre</span> &nbsp;÷&nbsp; <span style="color:#d8b4fe">second squared</span></p>
+          </div>
+          <div class="defbox a5" style="background:rgba(192,132,252,0.07); border-color:rgba(192,132,252,0.25)">
+            <div class="def-label" style="color:#d8b4fe">Key point</div>
+            <p>Some derived units are assigned <strong>special names</strong> for convenience — like Newton (N) for force. These special names are given in honour of famous scientists. All derived units always depend on one or more fundamental units.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="nav">
+  <button onclick="go(-1)" aria-label="Previous">&#8592;</button>
+  <div class="dots" id="dots"></div>
+  <div class="progress" id="prog">1 / 8</div>
+  <button onclick="go(1)" aria-label="Next">&#8594;</button>
+</div>
+
+<script>
+const TOTAL = 8;
+let cur = 0;
+const slides = document.querySelectorAll('.slide');
+const dotsEl = document.getElementById('dots');
+const progEl = document.getElementById('prog');
+const topEl = document.getElementById('slideCounterTop');
+
+function buildDots() {
+  for (let i = 0; i < TOTAL; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    d.onclick = () => goTo(i);
+    dotsEl.appendChild(d);
+  }
+}
+
+function goTo(n) {
+  slides[cur].classList.remove('active');
+  cur = (n + TOTAL) % TOTAL;
+  slides[cur].classList.add('active');
+  document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === cur));
+  progEl.textContent = (cur + 1) + ' / ' + TOTAL;
+  topEl.textContent = String(cur + 1).padStart(2,'0') + ' / ' + String(TOTAL).padStart(2,'0');
+  if (cur === 4) startBallAnim();
+}
+
+function go(dir) { goTo(cur + dir); }
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(1);
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') go(-1);
+});
+
+let tx = 0;
+document.addEventListener('touchstart', e => tx = e.touches[0].clientX);
+document.addEventListener('touchend', e => {
+  const dx = tx - e.changedTouches[0].clientX;
+  if (Math.abs(dx) > 50) go(dx > 0 ? 1 : -1);
+});
+
+function startBallAnim() {
+  const ball = document.getElementById('animBall');
+  const label = document.getElementById('heightLabel');
+  if (!ball) return;
+  let t = 0;
+  const container = document.getElementById('ballAnim');
+  const maxH = container ? container.clientHeight - 36 : 140;
+  function frame() {
+    t += 0.04;
+    const progress = (Math.sin(t * 1.5 - Math.PI / 2) + 1) / 2;
+    const topPos = progress * maxH;
+    ball.style.top = topPos + 'px';
+    if (label) { label.style.display = 'block'; label.style.top = (topPos + 4) + 'px'; }
+    if (slides[cur] && slides[cur].id === 's5') requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+
+function initParticles() {
+  particles = [];
+  for (let i = 0; i < 55; i++) {
+    particles.push({
+      x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+      r: Math.random() * 1.4 + 0.4,
+      vx: (Math.random() - 0.5) * 0.25, vy: (Math.random() - 0.5) * 0.25,
+      a: Math.random() * 0.45 + 0.1,
+      c: Math.random() > 0.5 ? '244,114,182' : '192,132,252'
+    });
+  }
+}
+
+function drawParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => {
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(${p.c},${p.a})`; ctx.fill();
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0) p.x = canvas.width; if (p.x > canvas.width) p.x = 0;
+    if (p.y < 0) p.y = canvas.height; if (p.y > canvas.height) p.y = 0;
+  });
+  requestAnimationFrame(drawParticles);
+}
+
+resizeCanvas();
+window.addEventListener('resize', () => { resizeCanvas(); initParticles(); });
+initParticles();
+drawParticles();
+buildDots();
+slides[0].classList.add('active');
+</script>
+</body>
+</html>
